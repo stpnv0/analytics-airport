@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Виртуальное окружение и инструменты
+.venv/
+.uv/
+
+# Конфигурация и IDE
+.env
+.idea/
+.vscode/
+
+# Тесты и типы
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# macOS
+.DS_Store
+
+# Инструменты
+.nessy/
+
+# Локальный проприетарный шрифт для сборки PDF (лицензионная бинарная зависимость)
+docs/_fonts/
