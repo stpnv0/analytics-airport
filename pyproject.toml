@@ -1,7 +1,7 @@
 [project]
-name = "weather-generator"
+name = "flight-generator"
 version = "0.1.0"
-description = "Генератор потока данных погодной станции — первый модуль учебного E2E-проекта"
+description = "Генератор расписания и событий пассажирских рейсов"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
-weather-generator = "generator.cli:main"
+flight-generator = "generator.cli:main"
 
 [dependency-groups]
 dev = [
