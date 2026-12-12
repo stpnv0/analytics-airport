@@ -39,6 +39,29 @@ AIRLINES = (
 
 
 @dataclass(frozen=True, slots=True)
+class Aircraft:
+    kind: str
+    seats: int
+    max_route_minutes: int
+
+
+# Парк по ID перевозчика
+FLEETS = {
+    1: (Aircraft("A320", 158, 430), Aircraft("B738", 158, 430), Aircraft("B77W", 402, 600)),
+    2: (Aircraft("A320", 174, 430), Aircraft("A321", 198, 480), Aircraft("B738", 176, 430)),
+    3: (Aircraft("B738", 189, 430),),
+    4: (Aircraft("A320", 162, 430), Aircraft("A321", 220, 480)),
+    5: (Aircraft("SU95", 87, 190), Aircraft("A320", 168, 430), Aircraft("B77W", 457, 600)),
+    6: (Aircraft("AT76", 70, 140), Aircraft("B735", 116, 315), Aircraft("B738", 189, 430)),
+}
+# ID аэропорта → ID базирующихся в нём перевозчиков.
+HUBS = {
+    1: (1, 5), 2: (5, 1), 6: (4,), 7: (2,), 8: (2, 1), 13: (2, 4), 14: (3, 6),
+    17: (6,), 18: (6,),
+}
+
+
+@dataclass(frozen=True, slots=True)
 class Route:
     departure_airport_id: int
     arrival_airport_id: int
