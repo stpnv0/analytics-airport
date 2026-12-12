@@ -5,8 +5,13 @@ description = "Генератор расписания и событий пас�
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "clickhouse-connect>=0.8.0",
+    "clickhouse-connect>=1.9.0",
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "pydantic>=2.7",
     "pydantic-settings>=2.6.0",
+    "tenacity>=9.2.1",
+    "uvicorn>=0.30",
 ]
 
 [project.scripts]
