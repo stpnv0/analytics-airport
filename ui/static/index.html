@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RealTime Analytics Platform — UI</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo">◉</div>
+      <div class="brand-name">RealTime Analytics</div>
+    </div>
+    <div class="brand-sub">рейсы · состояние платформы</div>
+    <div class="header-right">
+      <span class="live"><span class="dot" id="liveDot"></span><span id="liveText">опрашиваю…</span></span>
+      <span id="clock"></span>
+      <button class="theme-toggle" id="themeBtn" onclick="toggleTheme()" title="Сменить тему">🌙</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <div class="card">
+      <div class="card-label">ClickHouse</div>
+      <div id="chPill" class="pill loading">…</div>
+      <div id="chLatency" class="card-sub"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Superset</div>
+      <div id="ssPill" class="pill loading">…</div>
+      <div id="ssHttp" class="card-sub"></div>
+      <a id="dashboardLink" href="http://localhost:8088/superset/dashboard/flight-operations/">Исполнение расписания</a>
+    </div>
+    <div class="card">
+      <div class="card-label">Генератор</div>
+      <div id="genPill" class="pill loading">…</div>
+      <div id="genStats" class="card-sub"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Всего строк</div>
+      <div id="rowsTotal" class="card-value">—</div>
+      <div id="rowsMinute" class="card-sub"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="seg">
+        <button id="tabStatus" class="active" onclick="showTab('status')">Статус</button>
+        <button id="tabData" onclick="showTab('data')">Данные в ClickHouse</button>
+        <button id="tabLogs" onclick="showTab('logs')">Логи</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div id="statusView">
+        <h2>Метрики в реальном времени</h2>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">Задержка ClickHouse, мс</div>
+            <div class="chart" id="latChart"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Поток данных, строк/опрос</div>
+            <div class="chart" id="rateChart"></div>
+          </div>
+        </div>
+
+        <h2 style="margin-top:22px">Состояние генерации</h2>
+        <div class="gen-status" id="genStatus">
+          <div class="gen-mode" id="genMode">—</div>
+          <div class="progress"><div class="progress-bar" id="genProgress" style="width:0%"></div></div>
+          <div class="gen-meta">
+            <span>текущий таймстемп: <b class="mono" id="genCurrentTs">—</b></span>
+            <span>размер батча: <b id="genBatchSize">—</b></span>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="stop" id="stopBtn" onclick="stopGenerator()">⏹ Стоп генератора</button>
+          <span id="stopMsg"></span>
+        </div>
+
+        <h2 style="margin-top:22px">Аптайм сервисов</h2>
+        <div id="uptime"></div>
+
+        <h2 style="margin-top:22px">Поток данных</h2>
+        <div class="rows" id="flowDetail"></div>
+        <h2 style="margin-top:22px">Службы</h2>
+        <div class="rows" id="services"></div>
+      </div>
+      <div id="dataView">
+        <h2>Просмотр таблиц</h2>
+        <div class="controls">
+          <select id="tableSel"></select>
+          <select id="limitSel">
+            <option>10</option><option selected>20</option><option>50</option><option>100</option>
+          </select>
+          <button class="ghost" onclick="loadData()">Обновить</button>
+          <span id="dataMeta"></span>
+        </div>
+        <div class="filters" id="filters">
+          <div class="f-group" id="grpAirport">
+            <label for="fAirport">Аэропорт вылета</label>
+            <select id="fAirport"><option value="">все</option></select>
+          </div>
+          <div class="f-group" id="grpStatus">
+            <label for="fStatus">Статус</label>
+            <select id="fStatus">
+              <option value="">все</option><option value="planned">план</option>
+              <option value="in_flight">в воздухе</option><option value="completed">прибыл</option>
+              <option value="cancelled">отмена</option>
+            </select>
+          </div>
+          <div class="f-group">
+            <label>План от (UTC)</label>
+            <div class="range-pick"><input type="date" id="fFromDate"><input type="time" id="fFromTime"></div>
+          </div>
+          <div class="f-group">
+            <label>План до (UTC, не включая)</label>
+            <div class="range-pick"><input type="date" id="fToDate"><input type="time" id="fToTime"></div>
+          </div>
+          <div class="f-actions">
+            <button class="primary" onclick="loadData()">Применить</button>
+            <button class="ghost" onclick="clearFilters()">Сброс</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="dataTable"><thead></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div id="logsView">
+        <h2>Логи контейнеров</h2>
+        <div class="log-tabs" id="logTabs"></div>
+        <div class="log-controls">
+          <select id="logTail">
+            <option>100</option><option selected>300</option><option>1000</option>
+          </select>
+          <label class="log-auto"><input type="checkbox" id="logAuto" checked> автообновление</label>
+          <span id="logMeta" class="mut"></span>
+        </div>
+        <pre class="log-view" id="logView">—</pre>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
