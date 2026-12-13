@@ -15,24 +15,16 @@ from .stream import Flight, FlightRecord, FlightStream, merge_records, publicati
 
 __all__ = ["FlightGenerator", "FlightRecord", "FlightScenario", "FlightStream"]
 
-DEFAULT_SEED = 42
-DEFAULT_INTENSITY = 1.0
-MIN_INTENSITY = 0.25
-MAX_INTENSITY = 2.0
-_DAY = timedelta(days=1)
-
 
 @dataclass(frozen=True, slots=True)
 class FlightScenario:
     """``start_at`` — нижняя граница публикации плана, не момент запуска процесса."""
 
     start_at: datetime
-    seed: int = DEFAULT_SEED
-    intensity: float = DEFAULT_INTENSITY
+    seed: int
+    intensity: float
 
     def __post_init__(self) -> None:
-        if not MIN_INTENSITY <= self.intensity <= MAX_INTENSITY:
-            raise ValueError(f"Интенсивность должна быть от {MIN_INTENSITY} до {MAX_INTENSITY}")
         object.__setattr__(self, "start_at", self.start_at.astimezone(UTC))
         object.__setattr__(self, "intensity", float(self.intensity))
 
@@ -77,4 +69,4 @@ class FlightGenerator:
                 operations = windows[slot.local_time.hour // WINDOW_HOURS]
                 flights.append(self.generate(slot, operations))
             yield from sorted(flights, key=publication_key)
-            day += _DAY
+            day += timedelta(days=1)

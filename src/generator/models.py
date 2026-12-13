@@ -4,15 +4,9 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 PLAN_LEAD_TIME = timedelta(hours=24)
-
-
-def as_utc(at: datetime) -> datetime:
-    if at.utcoffset() is None:
-        raise ValueError("Временная метка должна содержать часовой пояс")
-    return at.astimezone(UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,8 +38,6 @@ class FlightSchedule:
     seat_capacity: int
 
     def __post_init__(self) -> None:
-        for field in ("published_at", "scheduled_departure_at", "scheduled_arrival_at"):
-            object.__setattr__(self, field, as_utc(getattr(self, field)))
         if self.published_at != self.scheduled_departure_at - PLAN_LEAD_TIME:
             raise ValueError("План публикуется ровно за 24 часа до вылета")
         if self.scheduled_arrival_at <= self.scheduled_departure_at:
@@ -55,7 +47,8 @@ class FlightSchedule:
 
     def airport_for_event(self, event_type: FlightEventType) -> int:
         return (
-            self.arrival_airport_id if event_type == FlightEventType.ARRIVED
+            self.arrival_airport_id
+            if event_type == FlightEventType.ARRIVED
             else self.departure_airport_id
         )
 
@@ -83,7 +76,6 @@ class FlightEvent:
     disruption_reason: DisruptionReason | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "event_at", as_utc(self.event_at))
         if self.event_airport_id <= 0:
             raise ValueError("ID аэропорта события должен быть положительным")
         if self.event_type == FlightEventType.ARRIVED:
@@ -95,4 +87,3 @@ class FlightEvent:
             raise ValueError("Число пассажиров задаётся только для прилёта")
         if self.event_type == FlightEventType.CANCELLED and self.disruption_reason is None:
             raise ValueError("Для отмены нужна причина")
-

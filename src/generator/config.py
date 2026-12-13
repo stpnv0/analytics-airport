@@ -1,10 +1,6 @@
 """Конфигурация генератора.
 
-Настройки читаются из переменных окружения (префиксы ``GENERATOR_*`` для самого
-генератора и ``CLICKHOUSE_*`` для подключения к БД) и из файла ``.env``.
-
-Конфигурация — единственная точка правды обо всех «ручках» системы. Разделение
-на два объекта (генератор / БД) держит независимые группы настроек отдельно.
+Переменные окружения и .env: GENERATOR_*, CLICKHOUSE_* и RABBITMQ_*.
 """
 
 from __future__ import annotations
@@ -12,10 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-from generator.generation.flights import DEFAULT_INTENSITY, MAX_INTENSITY, MIN_INTENSITY
 
 
 class ClickHouseSettings(BaseSettings):
@@ -36,6 +30,16 @@ class ClickHouseSettings(BaseSettings):
     password: str = Field(default="")
 
 
+class RabbitMQSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="RABBITMQ_", env_file=".env", extra="ignore")
+
+    host: str = "localhost"
+    port: int = Field(default=5672, ge=1, le=65535)
+    user: str = Field(default="flights", min_length=1)
+    password: SecretStr = Field(default=SecretStr(""), min_length=1)
+    queue: str = Field(default="flights.queue", min_length=1)
+
+
 class GeneratorSettings(BaseSettings):
     """Настройки генератора (префикс ``GENERATOR_*``)."""
 
@@ -47,10 +51,7 @@ class GeneratorSettings(BaseSettings):
         case_sensitive=False,
     )
 
-    # --- Генерация: бэкфилл + realtime -----------------------------------------
-    batch_size: int = Field(
-        default=1000, ge=1, description="Максимум строк в батче публикации"
-    )
+    batch_size: int = Field(default=1000, ge=1, description="Максимум строк в батче публикации")
     batch_timeout_seconds: float = Field(
         default=60.0,
         gt=0,
@@ -69,23 +70,20 @@ class GeneratorSettings(BaseSettings):
     )
     seed: int = Field(default=42, description="Seed для воспроизводимости генерации")
     flight_intensity: float = Field(
-        default=DEFAULT_INTENSITY,
-        ge=MIN_INTENSITY,
-        le=MAX_INTENSITY,
+        default=1.0,
+        ge=0.25,
+        le=2.0,
         allow_inf_nan=False,
         description="Множитель числа запланированных вылетов на аэропорт и местные сутки",
     )
 
-    # --- Логирование ---------------------------------------------------------
     log_level: str = Field(default="INFO", description="Уровень логирования")
 
-    # --- Retry: устойчивость к отказам БД --------------------------------------
     retry_max_attempts: int = Field(default=5, ge=1)
     retry_base_delay_seconds: float = Field(default=0.5, ge=0.0)
     retry_max_delay_seconds: float = Field(default=30.0, ge=0.0)
     retry_backoff_factor: float = Field(default=2.0, ge=1.0)
 
-    # --- Control plane: рантайм-управление скоростью (0 = выключено) -------------
     control_host: str = Field(
         default="0.0.0.0", description="Адрес, на котором слушать control-endpoint"
     )
