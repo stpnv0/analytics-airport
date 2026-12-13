@@ -1,0 +1,189 @@
+table_name: flight_hourly_named
+main_dttm_col: departure_hour_utc
+offset: 0
+schema: flights
+sql: |-
+  SELECT h.*, o.iata_code AS departure_iata_code, o.name AS departure_airport_name,
+         o.timezone AS departure_timezone, d.iata_code AS arrival_iata_code,
+         d.name AS arrival_airport_name, concat(o.iata_code, ' → ', d.iata_code) AS route,
+         a.code AS airline_code, a.name AS airline_name,
+         toUInt8(formatDateTime(h.departure_hour_utc, '%u', o.timezone)) AS local_day,
+         ['1 Пн','2 Вт','3 Ср','4 Чт','5 Пт','6 Сб','7 Вс'][local_day] AS weekday,
+         formatDateTime(h.departure_hour_utc, '%H', o.timezone) AS local_hour
+  FROM `flights`.flight_departures_hourly AS h
+  JOIN `flights`.airports AS o ON o.airport_id = h.departure_airport_id
+  JOIN `flights`.airports AS d ON d.airport_id = h.arrival_airport_id
+  JOIN `flights`.airlines AS a ON a.airline_id = h.airline_id
+filter_select_enabled: true
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 28dd26f9-a2a1-4871-b7e3-5eb55b8add26
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+columns:
+- column_name: departure_hour_utc
+  is_dttm: true
+  is_active: true
+  type: DateTime('UTC')
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: h.airline_id
+  is_dttm: false
+  is_active: true
+  type: UInt32
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: arrival_airport_id
+  is_dttm: false
+  is_active: true
+  type: UInt32
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: departure_airport_id
+  is_dttm: false
+  is_active: true
+  type: UInt32
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: on_time_arrival_count
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: on_time_departure_count
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: completed_seat_sum
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: cancelled_count
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: departed_count
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: arrived_count
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: planned_count
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: passenger_sum
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: local_day
+  is_dttm: false
+  is_active: true
+  type: UInt8
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: arrival_iata_code
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: arrival_airport_name
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: departure_iata_code
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: departure_airport_name
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: airline_name
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: airline_code
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: local_hour
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: departure_timezone
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: weekday
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+- column_name: route
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+  expression: ''
+version: 1.0.0
+database_uuid: 284b1f90-ab15-4dd6-97eb-94ced64e98f5

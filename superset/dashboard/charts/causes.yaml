@@ -1,0 +1,104 @@
+slice_name: Причины задержек вылета • от 15 минут
+description: По сумме минут, без отмен.
+viz_type: table
+params:
+  datasource: 2__table
+  viz_type: table
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: scheduled_departure_at
+    operator: TEMPORAL_RANGE
+    comparator: 'DATEADD(DATETRUNC(DATETIME("today"), day), -7, day) : today'
+    clause: WHERE
+  - expressionType: SQL
+    sqlExpression: departure_delay_minutes >= 15
+    clause: WHERE
+  row_limit: 10000
+  query_mode: aggregate
+  groupby:
+  - Причина
+  order_desc: true
+  column_config: {}
+  timeseries_limit_metric:
+    expressionType: SQL
+    sqlExpression: sum(departure_delay_minutes)
+    label: Минут задержки
+  show_cell_bars: false
+  metrics:
+  - expressionType: SQL
+    sqlExpression: sum(departure_delay_minutes)
+    label: Минут задержки
+  - expressionType: SQL
+    sqlExpression: count()
+    label: Вылеты ≥15 мин
+  - expressionType: SQL
+    sqlExpression: countIf(departure_delay_minutes >= 90)
+    label: Из них ≥90 мин
+  - expressionType: SQL
+    sqlExpression: round(avg(departure_delay_minutes), 1)
+    label: Среднее, мин
+  granularity_sqla: scheduled_departure_at
+query_context: |-
+  {
+    "datasource": {
+      "id": 2,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [
+          "Причина"
+        ],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(departure_delay_minutes)",
+            "label": "Минут задержки"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "count()",
+            "label": "Вылеты ≥15 мин"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "countIf(departure_delay_minutes >= 90)",
+            "label": "Из них ≥90 мин"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "round(avg(departure_delay_minutes), 1)",
+            "label": "Среднее, мин"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [
+          [
+            {
+              "expressionType": "SQL",
+              "sqlExpression": "sum(departure_delay_minutes)",
+              "label": "Минут задержки"
+            },
+            false
+          ]
+        ],
+        "filters": [],
+        "extras": {
+          "where": "departure_delay_minutes >= 15"
+        },
+        "time_range": "DATEADD(DATETRUNC(DATETIME(\"today\"), day), -7, day) : today",
+        "granularity": "scheduled_departure_at"
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "table",
+      "datasource": "2__table"
+    }
+  }
+cache_timeout: 60
+uuid: 9f2b6d1f-ad7c-46e1-9ec5-d7cd3cf0a15e
+version: 1.0.0
+dataset_uuid: 3be45803-fa5f-4234-9ae7-dd9a59fa0de2

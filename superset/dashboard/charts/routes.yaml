@@ -1,0 +1,131 @@
+slice_name: Топ направлений по плану
+description: План — знаменатель отмен, прилёты — пунктуальности.
+viz_type: table
+params:
+  datasource: 1__table
+  viz_type: table
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: departure_hour_utc
+    operator: TEMPORAL_RANGE
+    comparator: 'DATEADD(DATETRUNC(DATETIME("today"), day), -7, day) : today'
+    clause: WHERE
+  row_limit: 10
+  query_mode: aggregate
+  groupby:
+  - route
+  order_desc: true
+  column_config:
+    Доля отмен:
+      d3NumberFormat: .1%
+    Доля прилётов вовремя:
+      d3NumberFormat: .1%
+    Загрузка кресел:
+      d3NumberFormat: .1%
+  timeseries_limit_metric:
+    expressionType: SQL
+    sqlExpression: sum(planned_count)
+    label: План
+  show_cell_bars: false
+  metrics:
+  - expressionType: SQL
+    sqlExpression: sum(planned_count)
+    label: План
+  - expressionType: SQL
+    sqlExpression: sum(cancelled_count)
+    label: Отмены
+  - expressionType: SQL
+    sqlExpression: sum(cancelled_count) / nullIf(sum(planned_count), 0)
+    label: Доля отмен
+  - expressionType: SQL
+    sqlExpression: sum(arrived_count)
+    label: Прибыли
+  - expressionType: SQL
+    sqlExpression: sum(on_time_arrival_count) / nullIf(sum(arrived_count), 0)
+    label: Доля прилётов вовремя
+  - expressionType: SQL
+    sqlExpression: sum(passenger_sum)
+    label: Пассажиры
+  - expressionType: SQL
+    sqlExpression: sum(passenger_sum) / nullIf(sum(completed_seat_sum), 0)
+    label: Загрузка кресел
+  granularity_sqla: departure_hour_utc
+query_context: |-
+  {
+    "datasource": {
+      "id": 1,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [
+          "route"
+        ],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(planned_count)",
+            "label": "План"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(cancelled_count)",
+            "label": "Отмены"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(cancelled_count) / nullIf(sum(planned_count), 0)",
+            "label": "Доля отмен"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(arrived_count)",
+            "label": "Прибыли"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(on_time_arrival_count) / nullIf(sum(arrived_count), 0)",
+            "label": "Доля прилётов вовремя"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(passenger_sum)",
+            "label": "Пассажиры"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(passenger_sum) / nullIf(sum(completed_seat_sum), 0)",
+            "label": "Загрузка кресел"
+          }
+        ],
+        "row_limit": 10,
+        "orderby": [
+          [
+            {
+              "expressionType": "SQL",
+              "sqlExpression": "sum(planned_count)",
+              "label": "План"
+            },
+            false
+          ]
+        ],
+        "filters": [],
+        "extras": {
+          "where": ""
+        },
+        "time_range": "DATEADD(DATETRUNC(DATETIME(\"today\"), day), -7, day) : today",
+        "granularity": "departure_hour_utc"
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "table",
+      "datasource": "1__table"
+    }
+  }
+cache_timeout: 60
+uuid: 4ad5b857-ba59-497f-9dbf-786144bc07cb
+version: 1.0.0
+dataset_uuid: 28dd26f9-a2a1-4871-b7e3-5eb55b8add26

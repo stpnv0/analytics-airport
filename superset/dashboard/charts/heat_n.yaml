@@ -1,0 +1,77 @@
+slice_name: Число вылетов · местное время
+description: Число фактических вылетов по дню недели и местному часу планового вылета.
+  Это знаменатель для расчёта доли задержек на карте слева.
+viz_type: heatmap_v2
+params:
+  datasource: 1__table
+  viz_type: heatmap_v2
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: departure_hour_utc
+    operator: TEMPORAL_RANGE
+    comparator: 'DATEADD(DATETRUNC(DATETIME("today"), day), -7, day) : today'
+    clause: WHERE
+  row_limit: 10000
+  x_axis: local_hour
+  groupby:
+  - weekday
+  normalize_across: heatmap
+  linear_color_scheme: superset_seq_1
+  sort_x_axis: key_asc
+  sort_y_axis: key_desc
+  y_axis_format: ',d'
+  metric:
+    expressionType: SQL
+    sqlExpression: sum(departed_count)
+    label: Вылеты
+  granularity_sqla: departure_hour_utc
+query_context: |-
+  {
+    "datasource": {
+      "id": 1,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [
+          "local_hour",
+          "weekday"
+        ],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(departed_count)",
+            "label": "Вылеты"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [
+          [
+            "local_hour",
+            true
+          ],
+          [
+            "weekday",
+            false
+          ]
+        ],
+        "filters": [],
+        "extras": {
+          "where": ""
+        },
+        "time_range": "DATEADD(DATETRUNC(DATETIME(\"today\"), day), -7, day) : today",
+        "granularity": "departure_hour_utc"
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "heatmap_v2",
+      "datasource": "1__table"
+    }
+  }
+cache_timeout: 60
+uuid: 35ccd815-bdee-4157-917a-a3c6e1600c1a
+version: 1.0.0
+dataset_uuid: 28dd26f9-a2a1-4871-b7e3-5eb55b8add26

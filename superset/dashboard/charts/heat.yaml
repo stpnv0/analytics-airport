@@ -1,0 +1,77 @@
+slice_name: Доля вылетов с задержкой от 15 минут
+description: По местному часу планового вылета. Пустая ячейка означает, что вылетов не было.
+  Число вылетов для каждой ячейки показано справа.
+viz_type: heatmap_v2
+params:
+  datasource: 1__table
+  viz_type: heatmap_v2
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: departure_hour_utc
+    operator: TEMPORAL_RANGE
+    comparator: 'DATEADD(DATETRUNC(DATETIME("today"), day), -7, day) : today'
+    clause: WHERE
+  row_limit: 10000
+  x_axis: local_hour
+  groupby:
+  - weekday
+  normalize_across: heatmap
+  linear_color_scheme: superset_seq_1
+  sort_x_axis: key_asc
+  sort_y_axis: key_desc
+  y_axis_format: .1%
+  metric:
+    expressionType: SQL
+    sqlExpression: 1 - sum(on_time_departure_count) / nullIf(sum(departed_count), 0)
+    label: Доля задержанных вылетов
+  granularity_sqla: departure_hour_utc
+query_context: |-
+  {
+    "datasource": {
+      "id": 1,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [
+          "local_hour",
+          "weekday"
+        ],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "1 - sum(on_time_departure_count) / nullIf(sum(departed_count), 0)",
+            "label": "Доля задержанных вылетов"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [
+          [
+            "local_hour",
+            true
+          ],
+          [
+            "weekday",
+            false
+          ]
+        ],
+        "filters": [],
+        "extras": {
+          "where": ""
+        },
+        "time_range": "DATEADD(DATETRUNC(DATETIME(\"today\"), day), -7, day) : today",
+        "granularity": "departure_hour_utc"
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "heatmap_v2",
+      "datasource": "1__table"
+    }
+  }
+cache_timeout: 60
+uuid: 69aa9f7f-b65b-4c74-b570-07498f752113
+version: 1.0.0
+dataset_uuid: 28dd26f9-a2a1-4871-b7e3-5eb55b8add26

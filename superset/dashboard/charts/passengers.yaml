@@ -1,0 +1,100 @@
+slice_name: Пассажиропоток и кресла по перевозчикам
+description: Только прибывшие рейсы.
+viz_type: table
+params:
+  datasource: 1__table
+  viz_type: table
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: departure_hour_utc
+    operator: TEMPORAL_RANGE
+    comparator: 'DATEADD(DATETRUNC(DATETIME("today"), day), -7, day) : today'
+    clause: WHERE
+  - expressionType: SQL
+    sqlExpression: arrived_count > 0
+    clause: WHERE
+  row_limit: 10000
+  query_mode: aggregate
+  groupby:
+  - airline_code
+  - airline_name
+  order_desc: true
+  column_config:
+    Загрузка кресел:
+      d3NumberFormat: .1%
+  timeseries_limit_metric:
+    expressionType: SQL
+    sqlExpression: sum(passenger_sum)
+    label: Пассажиры
+  show_cell_bars: false
+  metrics:
+  - expressionType: SQL
+    sqlExpression: sum(passenger_sum)
+    label: Пассажиры
+  - expressionType: SQL
+    sqlExpression: sum(completed_seat_sum)
+    label: Кресла прибывших
+  - expressionType: SQL
+    sqlExpression: sum(passenger_sum) / nullIf(sum(completed_seat_sum), 0)
+    label: Загрузка кресел
+  granularity_sqla: departure_hour_utc
+query_context: |-
+  {
+    "datasource": {
+      "id": 1,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [
+          "airline_code",
+          "airline_name"
+        ],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(passenger_sum)",
+            "label": "Пассажиры"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(completed_seat_sum)",
+            "label": "Кресла прибывших"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(passenger_sum) / nullIf(sum(completed_seat_sum), 0)",
+            "label": "Загрузка кресел"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [
+          [
+            {
+              "expressionType": "SQL",
+              "sqlExpression": "sum(passenger_sum)",
+              "label": "Пассажиры"
+            },
+            false
+          ]
+        ],
+        "filters": [],
+        "extras": {
+          "where": "arrived_count > 0"
+        },
+        "time_range": "DATEADD(DATETRUNC(DATETIME(\"today\"), day), -7, day) : today",
+        "granularity": "departure_hour_utc"
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "table",
+      "datasource": "1__table"
+    }
+  }
+cache_timeout: 60
+uuid: a2d7ecf9-87ef-4ce3-9c04-5b6bd723e7f5
+version: 1.0.0
+dataset_uuid: 28dd26f9-a2a1-4871-b7e3-5eb55b8add26

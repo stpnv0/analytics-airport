@@ -1,0 +1,199 @@
+table_name: flight_details_named
+main_dttm_col: published_at
+offset: 0
+schema: flights
+sql: |-
+  WITH now64(6, 'UTC') AS t
+  SELECT d.*, departure_iata_code AS `Аэропорт`,
+         transform(ifNull(disruption_reason, ''),
+                   ['weather', 'technical', 'late_inbound', 'air_traffic'],
+                   ['Погода', 'Техника', 'Позднее прибытие борта', 'Воздушный трафик'],
+                   'Не указана') AS `Причина`,
+         CASE
+             WHEN waiting_minutes >= 15 THEN 'Ждёт ≥15 мин'
+             WHEN status = 'in_flight' THEN 'В воздухе'
+             WHEN status = 'planned' AND scheduled_departure_at > t
+                 AND scheduled_departure_at <= t + INTERVAL 24 HOUR THEN 'Ожидается'
+             WHEN cancelled_at >= t - INTERVAL 24 HOUR THEN 'Недавняя отмена'
+         END AS board_status
+  FROM `flights`.v_flight_details AS d
+filter_select_enabled: true
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 3be45803-fa5f-4234-9ae7-dd9a59fa0de2
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+columns:
+- column_name: actual_arrival_at
+  is_dttm: true
+  is_active: true
+  type: Nullable(DateTime64(6, 'UTC'))
+  groupby: true
+  filterable: true
+- column_name: actual_departure_at
+  is_dttm: true
+  is_active: true
+  type: Nullable(DateTime64(6, 'UTC'))
+  groupby: true
+  filterable: true
+- column_name: cancelled_at
+  is_dttm: true
+  is_active: true
+  type: Nullable(DateTime64(6, 'UTC'))
+  groupby: true
+  filterable: true
+- column_name: scheduled_arrival_at
+  is_dttm: true
+  is_active: true
+  type: DateTime64(6, 'UTC')
+  groupby: true
+  filterable: true
+- column_name: scheduled_departure_at
+  is_dttm: true
+  is_active: true
+  type: DateTime64(6, 'UTC')
+  groupby: true
+  filterable: true
+- column_name: published_at
+  is_dttm: true
+  is_active: true
+  type: DateTime64(6, 'UTC')
+  groupby: true
+  filterable: true
+- column_name: passenger_count
+  is_dttm: false
+  is_active: true
+  type: Nullable(UInt32)
+  groupby: true
+  filterable: true
+- column_name: arrival_delay_minutes
+  is_dttm: false
+  is_active: true
+  type: Nullable(Float64)
+  groupby: true
+  filterable: true
+- column_name: departure_delay_minutes
+  is_dttm: false
+  is_active: true
+  type: Nullable(Float64)
+  groupby: true
+  filterable: true
+- column_name: waiting_minutes
+  is_dttm: false
+  is_active: true
+  type: Nullable(Float64)
+  groupby: true
+  filterable: true
+- column_name: board_status
+  is_dttm: false
+  is_active: true
+  type: Nullable(String)
+  groupby: true
+  filterable: true
+- column_name: disruption_reason
+  is_dttm: false
+  is_active: true
+  type: Nullable(String)
+  groupby: true
+  filterable: true
+- column_name: arrival_airport_id
+  is_dttm: false
+  is_active: true
+  type: UInt32
+  groupby: true
+  filterable: true
+- column_name: departure_airport_id
+  is_dttm: false
+  is_active: true
+  type: UInt32
+  groupby: true
+  filterable: true
+- column_name: seat_capacity
+  is_dttm: false
+  is_active: true
+  type: UInt32
+  groupby: true
+  filterable: true
+- column_name: airline_id
+  is_dttm: false
+  is_active: true
+  type: UInt32
+  groupby: true
+  filterable: true
+- column_name: arrival_iata_code
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: arrival_airport_name
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: departure_iata_code
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: departure_airport_name
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: aircraft_type
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: airline_name
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: airline_code
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: departure_timezone
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: flight_id
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: status
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: Аэропорт
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: Причина
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+version: 1.0.0
+database_uuid: 284b1f90-ab15-4dd6-97eb-94ced64e98f5

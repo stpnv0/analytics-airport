@@ -1,0 +1,17 @@
+database_name: ClickHouse Flights
+sqlalchemy_uri: clickhousedb://default@clickhouse:8123/flights?session_timezone=UTC
+expose_in_sqllab: true
+allow_run_async: false
+allow_ctas: false
+allow_cvas: false
+allow_dml: false
+allow_file_upload: false
+extra:
+  metadata_params: {}
+  engine_params: {}
+  metadata_cache_timeout: {}
+  schemas_allowed_for_file_upload: []
+impersonate_user: false
+configuration_method: sqlalchemy_form
+uuid: 284b1f90-ab15-4dd6-97eb-94ced64e98f5
+version: 1.0.0

@@ -1,0 +1,105 @@
+slice_name: Где ждут вылета
+description: Сначала аэропорты с наибольшим числом ожидающих ≥15 мин. План — следующие 24 часа, отмены — прошедшие
+  24 часа. Прочерк — нет ожидания ≥15 мин.
+viz_type: table
+params:
+  datasource: 2__table
+  viz_type: table
+  adhoc_filters:
+  - expressionType: SQL
+    sqlExpression: board_status IS NOT NULL
+    clause: WHERE
+  row_limit: 10000
+  query_mode: aggregate
+  groupby:
+  - Аэропорт
+  order_desc: true
+  column_config: {}
+  timeseries_limit_metric:
+    expressionType: SQL
+    sqlExpression: countIf(board_status = 'Ждёт ≥15 мин')
+    label: Ждут ≥15 мин
+  show_cell_bars: false
+  metrics:
+  - expressionType: SQL
+    sqlExpression: countIf(board_status = 'Ждёт ≥15 мин')
+    label: Ждут ≥15 мин
+  - expressionType: SQL
+    sqlExpression: floor(maxOrNullIf(waiting_minutes, waiting_minutes >= 15))
+    label: Макс., мин
+  - expressionType: SQL
+    sqlExpression: countIf(board_status = 'Недавняя отмена')
+    label: Отмены 24ч
+  - expressionType: SQL
+    sqlExpression: countIf(board_status = 'В воздухе')
+    label: В полёте
+  - expressionType: SQL
+    sqlExpression: countIf(board_status = 'Ожидается')
+    label: План +24ч
+query_context: |-
+  {
+    "datasource": {
+      "id": 2,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [
+          "Аэропорт"
+        ],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "countIf(board_status = 'Ждёт ≥15 мин')",
+            "label": "Ждут ≥15 мин"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "floor(maxOrNullIf(waiting_minutes, waiting_minutes >= 15))",
+            "label": "Макс., мин"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "countIf(board_status = 'Недавняя отмена')",
+            "label": "Отмены 24ч"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "countIf(board_status = 'В воздухе')",
+            "label": "В полёте"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "countIf(board_status = 'Ожидается')",
+            "label": "План +24ч"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [
+          [
+            {
+              "expressionType": "SQL",
+              "sqlExpression": "countIf(board_status = 'Ждёт ≥15 мин')",
+              "label": "Ждут ≥15 мин"
+            },
+            false
+          ]
+        ],
+        "filters": [],
+        "extras": {
+          "where": "board_status IS NOT NULL"
+        }
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "table",
+      "datasource": "2__table"
+    }
+  }
+cache_timeout: -1
+uuid: 867ad098-9408-4408-ba50-d29561b53d2e
+version: 1.0.0
+dataset_uuid: 3be45803-fa5f-4234-9ae7-dd9a59fa0de2

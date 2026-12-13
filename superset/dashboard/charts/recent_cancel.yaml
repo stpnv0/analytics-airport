@@ -1,0 +1,49 @@
+slice_name: Отмены · 60 мин
+description: По времени объявления отмены, а не времени вылета.
+viz_type: big_number_total
+params:
+  datasource: 3__table
+  viz_type: big_number_total
+  adhoc_filters: []
+  row_limit: 10000
+  y_axis_format: ',d'
+  metric:
+    expressionType: SQL
+    sqlExpression: countIf(event_type = 'cancelled')
+    label: Отмены · 60 мин
+query_context: |-
+  {
+    "datasource": {
+      "id": 3,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "countIf(event_type = 'cancelled')",
+            "label": "Отмены · 60 мин"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [],
+        "filters": [],
+        "extras": {
+          "where": ""
+        }
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "big_number_total",
+      "datasource": "3__table"
+    }
+  }
+cache_timeout: -1
+uuid: f2b64f04-5444-4dc5-8fdf-49c3a2d4e556
+version: 1.0.0
+dataset_uuid: bc8ed0bf-9064-4280-8197-149d2dae4ae2

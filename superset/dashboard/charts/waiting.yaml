@@ -1,0 +1,49 @@
+slice_name: Ждут ≥15 мин
+description: Прошло ≥15 минут по плану, нет вылета и отмены.
+viz_type: big_number_total
+params:
+  datasource: 2__table
+  viz_type: big_number_total
+  adhoc_filters: []
+  row_limit: 10000
+  y_axis_format: ',d'
+  metric:
+    expressionType: SQL
+    sqlExpression: countIf(board_status = 'Ждёт ≥15 мин')
+    label: Ждут ≥15 мин
+query_context: |-
+  {
+    "datasource": {
+      "id": 2,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "countIf(board_status = 'Ждёт ≥15 мин')",
+            "label": "Ждут ≥15 мин"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [],
+        "filters": [],
+        "extras": {
+          "where": ""
+        }
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "big_number_total",
+      "datasource": "2__table"
+    }
+  }
+cache_timeout: -1
+uuid: d9153ebf-ddf8-45b0-ac23-30de71314823
+version: 1.0.0
+dataset_uuid: 3be45803-fa5f-4234-9ae7-dd9a59fa0de2

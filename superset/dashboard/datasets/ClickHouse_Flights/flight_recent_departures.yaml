@@ -1,0 +1,34 @@
+table_name: flight_recent_departures
+offset: 0
+schema: flights
+sql: |-
+  SELECT a.iata_code AS departure_iata_code, e.event_type
+  FROM `flights`.flight_events AS e
+  JOIN `flights`.airports AS a ON a.airport_id = e.event_airport_id
+  WHERE e.event_type IN ('departed', 'cancelled')
+    AND e.event_at > now64(6, 'UTC') - INTERVAL 60 MINUTE
+    AND e.event_at <= now64(6, 'UTC')
+filter_select_enabled: true
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: bc8ed0bf-9064-4280-8197-149d2dae4ae2
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+columns:
+- column_name: departure_iata_code
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+- column_name: event_type
+  is_dttm: false
+  is_active: true
+  type: String
+  groupby: true
+  filterable: true
+version: 1.0.0
+database_uuid: 284b1f90-ab15-4dd6-97eb-94ced64e98f5

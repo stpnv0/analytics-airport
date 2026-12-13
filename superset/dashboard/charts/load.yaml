@@ -1,0 +1,57 @@
+slice_name: Загрузка кресел
+description: По умолчанию 7 полных дней UTC.
+viz_type: big_number_total
+params:
+  datasource: 1__table
+  viz_type: big_number_total
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: departure_hour_utc
+    operator: TEMPORAL_RANGE
+    comparator: 'DATEADD(DATETRUNC(DATETIME("today"), day), -7, day) : today'
+    clause: WHERE
+  row_limit: 10000
+  y_axis_format: .1%
+  metric:
+    expressionType: SQL
+    sqlExpression: sum(passenger_sum) / nullIf(sum(completed_seat_sum), 0)
+    label: Загрузка кресел
+  granularity_sqla: departure_hour_utc
+query_context: |-
+  {
+    "datasource": {
+      "id": 1,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(passenger_sum) / nullIf(sum(completed_seat_sum), 0)",
+            "label": "Загрузка кресел"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [],
+        "filters": [],
+        "extras": {
+          "where": ""
+        },
+        "time_range": "DATEADD(DATETRUNC(DATETIME(\"today\"), day), -7, day) : today",
+        "granularity": "departure_hour_utc"
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "big_number_total",
+      "datasource": "1__table"
+    }
+  }
+cache_timeout: 60
+uuid: a55b7b12-eaaa-4fb9-a4b4-2132097b45ee
+version: 1.0.0
+dataset_uuid: 28dd26f9-a2a1-4871-b7e3-5eb55b8add26

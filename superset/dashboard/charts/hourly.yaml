@@ -1,0 +1,95 @@
+slice_name: Исполнение по часу планового вылета (UTC)
+description: Вчера и сегодня. Исходы последних часов ещё поступают. Ряды не суммируются.
+viz_type: echarts_timeseries_bar
+params:
+  datasource: 1__table
+  viz_type: echarts_timeseries_bar
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: departure_hour_utc
+    operator: TEMPORAL_RANGE
+    comparator: 'DATEADD(DATETRUNC(DATETIME("today"), day), -1, day) : now'
+    clause: WHERE
+  row_limit: 10000
+  x_axis: departure_hour_utc
+  time_grain_sqla: PT1H
+  stack: null
+  show_legend: true
+  rich_tooltip: true
+  x_axis_time_format: '%d.%m %Hч'
+  y_axis_title: Рейсы
+  x_axis_label_rotation: 30
+  metrics:
+  - expressionType: SQL
+    sqlExpression: sum(planned_count)
+    label: План
+  - expressionType: SQL
+    sqlExpression: sum(departed_count)
+    label: Вылетели
+  - expressionType: SQL
+    sqlExpression: sum(arrived_count)
+    label: Прибыли
+  - expressionType: SQL
+    sqlExpression: sum(cancelled_count)
+    label: Отмены
+  granularity_sqla: departure_hour_utc
+query_context: |-
+  {
+    "datasource": {
+      "id": 1,
+      "type": "table"
+    },
+    "force": false,
+    "queries": [
+      {
+        "columns": [
+          "departure_hour_utc"
+        ],
+        "metrics": [
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(planned_count)",
+            "label": "План"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(departed_count)",
+            "label": "Вылетели"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(arrived_count)",
+            "label": "Прибыли"
+          },
+          {
+            "expressionType": "SQL",
+            "sqlExpression": "sum(cancelled_count)",
+            "label": "Отмены"
+          }
+        ],
+        "row_limit": 10000,
+        "orderby": [
+          [
+            "departure_hour_utc",
+            true
+          ]
+        ],
+        "filters": [],
+        "extras": {
+          "where": ""
+        },
+        "time_range": "DATEADD(DATETRUNC(DATETIME(\"today\"), day), -1, day) : now",
+        "granularity": "departure_hour_utc"
+      }
+    ],
+    "result_format": "json",
+    "result_type": "full",
+    "form_data": {
+      "viz_type": "echarts_timeseries_bar",
+      "datasource": "1__table"
+    }
+  }
+cache_timeout: -1
+uuid: ef13cc7f-caf9-46d5-aead-4a1f914561ea
+version: 1.0.0
+dataset_uuid: 28dd26f9-a2a1-4871-b7e3-5eb55b8add26
