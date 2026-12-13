@@ -1,0 +1,221 @@
+services:
+    clickhouse:
+        image: ${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.9.50.8}
+        container_name: clickhouse
+        ports:
+            - "8123:8123"
+            - "9000:9000"
+        volumes:
+            - clickhouse_data:/var/lib/clickhouse
+            - ./clickhouse/init/01-flights.sql:/docker-entrypoint-initdb.d/01-flights.sql:ro
+        environment: &clickhouse_credentials
+            CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+            CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
+        healthcheck:
+            test:
+                - CMD-SHELL
+                - >-
+                    clickhouse-client --host "$$HOSTNAME" --user "$$CLICKHOUSE_USER"
+                    --password "$$CLICKHOUSE_PASSWORD" --query
+                    'DESCRIBE TABLE flights.v_flight_details;
+                    DESCRIBE TABLE flights.mv_flight_schedule_hourly;
+                    DESCRIBE TABLE flights.mv_flight_events_hourly;' >/dev/null
+            interval: 2s
+            timeout: 3s
+            retries: 30
+            start_period: 5s
+
+    rabbitmq:
+        image: ${RABBITMQ_IMAGE:-rabbitmq:4.3.8-management-alpine}
+        hostname: rabbitmq
+        environment:
+            RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-flights}
+            RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+        ports:
+            - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+            - "127.0.0.1:15672:15672"
+        volumes:
+            - rabbitmq_data:/var/lib/rabbitmq
+        healthcheck:
+            test:
+                ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+            start_period: 10s
+
+    generator:
+        build: &flight_build
+            context: .
+            args:
+                GENERATOR_BASE: ${GENERATOR_BASE:-python:3.12.16-slim-trixie}
+        depends_on: &flight_dependencies
+            clickhouse:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        ports:
+            - "9100:9100"
+        environment:
+            <<: &flight_environment
+                <<: *clickhouse_credentials
+                CLICKHOUSE_HOST: clickhouse
+                CLICKHOUSE_PORT: "8123"
+                CLICKHOUSE_DATABASE: flights
+                RABBITMQ_HOST: rabbitmq
+                RABBITMQ_PORT: "5672"
+                RABBITMQ_USER: ${RABBITMQ_USER:-flights}
+                RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+                RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-flights.queue}
+                GENERATOR_LOG_LEVEL: "${GENERATOR_LOG_LEVEL:-INFO}"
+                GENERATOR_RETRY_MAX_ATTEMPTS: "${GENERATOR_RETRY_MAX_ATTEMPTS:-5}"
+                GENERATOR_RETRY_BASE_DELAY_SECONDS: "${GENERATOR_RETRY_BASE_DELAY_SECONDS:-0.5}"
+                GENERATOR_RETRY_MAX_DELAY_SECONDS: "${GENERATOR_RETRY_MAX_DELAY_SECONDS:-30.0}"
+                GENERATOR_RETRY_BACKOFF_FACTOR: "${GENERATOR_RETRY_BACKOFF_FACTOR:-2.0}"
+            GENERATOR_SEED: "${GENERATOR_SEED:-42}"
+            GENERATOR_FLIGHT_INTENSITY: "${GENERATOR_FLIGHT_INTENSITY:-1.0}"
+            GENERATOR_BATCH_SIZE: "${GENERATOR_BATCH_SIZE:-1000}"
+            GENERATOR_BATCH_TIMEOUT_SECONDS: "${GENERATOR_BATCH_TIMEOUT_SECONDS:-60}"
+            GENERATOR_BACKFILL_START: "${GENERATOR_BACKFILL_START:-2025-01-01T00:00:00Z}"
+            GENERATOR_REALTIME_POLL_SECONDS: "${GENERATOR_REALTIME_POLL_SECONDS:-1}"
+            GENERATOR_CONTROL_PORT: "9100"
+        healthcheck:
+            test:
+                - CMD
+                - python
+                - -c
+                - "from urllib.request import urlopen; urlopen('http://127.0.0.1:9100/health', timeout=2).close()"
+            interval: 10s
+            timeout: 3s
+            retries: 3
+            start_period: 30s
+
+    consumer:
+        build: *flight_build
+        command: ["python", "-m", "generator", "--consumer"]
+        depends_on: *flight_dependencies
+        environment: *flight_environment
+        tmpfs:
+            - /tmp
+        healthcheck:
+            test:
+                - CMD
+                - python
+                - -c
+                - "import os, time; exit(time.time() - os.stat('/tmp/consumer.heartbeat').st_mtime >= 60)"
+            interval: 10s
+            timeout: 3s
+            retries: 3
+            start_period: 10s
+
+    postgres:
+        image: postgres:16.14-alpine
+        environment: &superset_postgres
+            POSTGRES_DB: ${SUPERSET_POSTGRES_DB:-superset}
+            POSTGRES_USER: ${SUPERSET_POSTGRES_USER:-superset}
+            POSTGRES_PASSWORD: ${SUPERSET_POSTGRES_PASSWORD:?Set SUPERSET_POSTGRES_PASSWORD in .env}
+        volumes:
+            - superset_postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test:
+                [
+                    "CMD-SHELL",
+                    'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+                ]
+            interval: 3s
+            timeout: 3s
+            retries: 20
+
+    redis:
+        image: redis:7.4.9-alpine
+        command:
+            [
+                "redis-server",
+                "--save",
+                "",
+                "--appendonly",
+                "no",
+                "--maxmemory",
+                "128mb",
+                "--maxmemory-policy",
+                "allkeys-lru",
+            ]
+        tmpfs:
+            - /data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 3s
+            timeout: 3s
+            retries: 20
+
+    superset:
+        build:
+            context: ./superset
+            args:
+                SUPERSET_BASE_IMAGE: ${SUPERSET_BASE_IMAGE:-apache/superset:6.1.0}
+        container_name: superset
+        ports:
+            - "8088:8088"
+        depends_on:
+            clickhouse:
+                condition: service_healthy
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        environment:
+            <<: [*superset_postgres, *clickhouse_credentials]
+            POSTGRES_HOST: postgres
+            SUPERSET_REDIS_URL: redis://redis:6379/0
+            SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
+            SUPERSET_LOAD_EXAMPLES: "no"
+            SUPERSET_PORT: "8088"
+            CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-flights}
+            SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:-admin}
+            SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Set SUPERSET_ADMIN_PASSWORD in .env}
+
+    ui:
+        build:
+            context: ./ui
+            args:
+                GENERATOR_BASE: ${GENERATOR_BASE:-python:3.12.16-slim-trixie}
+        container_name: ui
+        ports:
+            - "8000:8000"
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+        depends_on:
+            clickhouse:
+                condition: service_healthy
+        environment:
+            <<: *clickhouse_credentials
+            CLICKHOUSE_HOST: clickhouse
+            CLICKHOUSE_PORT: "8123"
+            CLICKHOUSE_DATABASE: flights
+            SUPERSET_URL: "http://superset:8088"
+            GENERATOR_CONTROL_URL: "http://generator:9100"
+
+    jupyter:
+        build:
+            context: ./jupyter
+            args:
+                JUPYTER_BASE: ${JUPYTER_BASE:-quay.io/jupyter/scipy-notebook:2026-12-07}
+        container_name: jupyter
+        ports:
+            - "8888:8888"
+        volumes:
+            - ./notebooks:/home/jovyan/work
+        depends_on:
+            clickhouse:
+                condition: service_healthy
+        environment:
+            <<: *clickhouse_credentials
+            CLICKHOUSE_HOST: clickhouse
+            CLICKHOUSE_PORT: "8123"
+            CLICKHOUSE_DATABASE: flights
+            JUPYTER_TOKEN: ${JUPYTER_TOKEN:?Set JUPYTER_TOKEN in .env}
+
+volumes:
+    rabbitmq_data:
+    clickhouse_data:
+    superset_postgres_data:

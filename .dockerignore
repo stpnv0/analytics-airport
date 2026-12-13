@@ -12,8 +12,8 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .env
-README.md
 *.md
+!README.md
 images/
 _fonts/
 demos/
