@@ -25,7 +25,10 @@ def retry_policy(
     return Retrying(
         stop=stop_after_attempt(max_attempts),
         wait=wait_exponential_jitter(
-            multiplier=base_delay, max=max_delay, exp_base=backoff_factor, jitter=jitter,
+            multiplier=base_delay,
+            max=max_delay,
+            exp_base=backoff_factor,
+            jitter=jitter,
         ),
         # StorageError и ошибки валидации Pydantic — подклассы ValueError.
         retry=retry_if_exception_type() & retry_if_not_exception_type(ValueError),

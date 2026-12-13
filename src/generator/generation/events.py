@@ -31,8 +31,11 @@ class EventGenerator:
         if isinstance(decision, Cancellation):
             at = plan.scheduled_departure_at - timedelta(minutes=event_rng.randint(25, 180))
             event = FlightEvent(
-                plan.flight_id, FlightEventType.CANCELLED, at,
-                event_airport_id=plan.departure_airport_id, disruption_reason=decision.reason,
+                plan.flight_id,
+                FlightEventType.CANCELLED,
+                at,
+                event_airport_id=plan.departure_airport_id,
+                disruption_reason=decision.reason,
             )
             return (event,)
 
@@ -49,11 +52,17 @@ class EventGenerator:
         passengers = round(plan.seat_capacity * load)
         return (
             FlightEvent(
-                plan.flight_id, FlightEventType.DEPARTED, dep,
-                event_airport_id=plan.departure_airport_id, disruption_reason=decision.reason,
+                plan.flight_id,
+                FlightEventType.DEPARTED,
+                dep,
+                event_airport_id=plan.departure_airport_id,
+                disruption_reason=decision.reason,
             ),
             FlightEvent(
-                plan.flight_id, FlightEventType.ARRIVED, arr,
-                event_airport_id=plan.arrival_airport_id, passenger_count=passengers,
+                plan.flight_id,
+                FlightEventType.ARRIVED,
+                arr,
+                event_airport_id=plan.arrival_airport_id,
+                passenger_count=passengers,
             ),
         )
